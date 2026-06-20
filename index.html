@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>地层回声勘测台</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">⛰️</span>
+      <h1>地层回声勘测台</h1>
+      <span class="subtitle">Stratum Echo Survey Station</span>
+    </div>
+    <div class="top-actions">
+      <div class="stats">
+        <span class="stat"><i>📋</i>剖面 <b id="profileId">#1</b></span>
+        <span class="stat"><i>📡</i>震波源 <b id="srcCount">0</b></span>
+        <span class="stat"><i>📶</i>接收器 <b id="rcvCount">0</b></span>
+        <span class="stat"><i>🎯</i>标注 <b id="annCount">0</b></span>
+      </div>
+      <button id="btnNewProfile" class="btn btn-primary">🔄 新剖面</button>
+      <button id="btnSave" class="btn">💾 保存</button>
+      <button id="btnLoad" class="btn">📂 加载</button>
+      <button id="btnClear" class="btn btn-warn">🗑️ 清空</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar left">
+      <div class="panel">
+        <h3>🛠️ 勘测工具</h3>
+        <div class="tool-group">
+          <button class="tool-btn active" data-tool="select">
+            <span class="t-ico">🖱️</span><span>选择/查看</span>
+          </button>
+          <button class="tool-btn" data-tool="source">
+            <span class="t-ico">📡</span><span>放置震波源</span>
+          </button>
+          <button class="tool-btn" data-tool="receiver">
+            <span class="t-ico">📶</span><span>放置接收器</span>
+          </button>
+          <button class="tool-btn" data-tool="annotate">
+            <span class="t-ico">🏷️</span><span>地层标注</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="panel" id="probePanel">
+        <h3>📡 探针参数</h3>
+        <div id="probeParams" class="empty-tip">选中探针以编辑参数</div>
+      </div>
+
+      <div class="panel">
+        <h3>⚡ 发射控制</h3>
+        <label class="row">
+          <span>震波频率</span>
+          <input type="range" id="waveFreq" min="5" max="80" value="30">
+          <b id="waveFreqVal">30 Hz</b>
+        </label>
+        <label class="row">
+          <span>震波强度</span>
+          <input type="range" id="waveAmp" min="1" max="10" value="5">
+          <b id="waveAmpVal">5</b>
+        </label>
+        <button id="btnFire" class="btn btn-accent btn-block">⚡ 发射震波</button>
+        <button id="btnStop" class="btn btn-warn btn-block" disabled>⏹ 停止</button>
+      </div>
+
+      <div class="panel">
+        <h3>🏷️ 标注类型</h3>
+        <div class="tag-group">
+          <button class="tag-btn active" data-ann="void">🕳️ 空洞</button>
+          <button class="tag-btn" data-ann="fault">⚡ 断层</button>
+          <button class="tag-btn" data-ann="mineral">💎 矿化带</button>
+          <button class="tag-btn" data-ann="layer">🪨 地层界面</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>📝 判读记录</h3>
+        <textarea id="noteInput" placeholder="输入地质判读备注..."></textarea>
+        <button id="btnAddNote" class="btn btn-block">添加记录</button>
+        <div id="notesList" class="notes-list"></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <div class="canvas-wrap">
+        <div class="canvas-header">
+          <h3>🗺️ 地下剖面视图</h3>
+          <div class="legend">
+            <span><i class="dot void"></i>空洞</span>
+            <span><i class="dot fault"></i>断层</span>
+            <span><i class="dot mineral"></i>矿化带</span>
+            <span><i class="dot layer"></i>地层</span>
+          </div>
+        </div>
+        <canvas id="profileCanvas" width="900" height="500"></canvas>
+        <div class="depth-ruler">
+          <span>0m</span><span>50m</span><span>100m</span><span>150m</span><span>200m</span>
+        </div>
+      </div>
+
+      <div class="echo-section">
+        <div class="echo-header">
+          <h3>📊 回声波形图</h3>
+          <div class="echo-controls">
+            <label>
+              接收器：
+              <select id="echoReceiverSel">
+                <option value="">-- 请选择 --</option>
+              </select>
+            </label>
+            <button id="btnClearEcho" class="btn btn-sm">清空波形</button>
+          </div>
+        </div>
+        <canvas id="echoCanvas" width="900" height="220"></canvas>
+      </div>
+    </main>
+
+    <aside class="sidebar right">
+      <div class="panel">
+        <h3>📑 勘测报告</h3>
+        <div class="form-row">
+          <label>勘测编号</label>
+          <input type="text" id="reportId" placeholder="自动生成">
+        </div>
+        <div class="form-row">
+          <label>勘测员</label>
+          <input type="text" id="reporter" placeholder="输入姓名">
+        </div>
+        <div class="form-row">
+          <label>风险等级</label>
+          <select id="riskLevel">
+            <option value="low">🟢 低风险</option>
+            <option value="medium" selected>🟡 中风险</option>
+            <option value="high">🔴 高风险</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>风险区描述</label>
+          <textarea id="riskDesc" placeholder="描述潜在风险区域..."></textarea>
+        </div>
+        <div class="form-row">
+          <label>勘测结论</label>
+          <textarea id="conclusion" placeholder="填写最终勘测结论..."></textarea>
+        </div>
+        <button id="btnSubmitReport" class="btn btn-accent btn-block">📤 提交报告</button>
+      </div>
+
+      <div class="panel">
+        <h3>🏆 评分结果</h3>
+        <div id="scoreDisplay" class="score-display">
+          <div class="score-ring">
+            <svg width="120" height="120">
+              <circle cx="60" cy="60" r="50" class="score-bg"/>
+              <circle cx="60" cy="60" r="50" class="score-fg" id="scoreCircle"/>
+            </svg>
+            <div class="score-text">
+              <b id="scoreVal">--</b>
+              <span>分</span>
+            </div>
+          </div>
+          <div class="score-breakdown" id="scoreBreakdown">
+            <p>提交报告后查看评分</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>📚 历史记录</h3>
+        <div id="historyList" class="history-list">
+          <div class="empty-tip">暂无历史报告</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
